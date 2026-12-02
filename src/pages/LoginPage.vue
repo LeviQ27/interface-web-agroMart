@@ -93,7 +93,7 @@
               </div>
 
               <!-- Mensagens de erro -->
-              <v-alert
+              <agro-alert
                 v-if="error"
                 type="error"
                 variant="tonal"
@@ -102,10 +102,10 @@
                 @click:close="clearError"
               >
                 {{ error }}
-              </v-alert>
+              </agro-alert>
 
               <!-- Mensagem de sucesso -->
-              <v-alert
+              <agro-alert
                 v-if="successMessage"
                 type="success"
                 variant="tonal"
@@ -114,7 +114,7 @@
                 @click:close="successMessage = ''"
               >
                 {{ successMessage }}
-              </v-alert>
+              </agro-alert>
 
               <!-- Formulário -->
               <v-form

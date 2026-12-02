@@ -96,12 +96,12 @@
                     v-if="storeData.id"
                     cols="12"
                   >
-                    <v-alert
+                    <agro-alert
                       :type="isPublished ? 'success' : 'warning'"
                       variant="tonal"
                     >
                       {{ isPublished ? 'Loja publicada e disponível no mobile.' : 'Loja em rascunho. Clique em Publicar para aparecer no mobile.' }}
-                    </v-alert>
+                    </agro-alert>
                   </v-col>
 
                   <v-col cols="12">
@@ -183,11 +183,11 @@
 
                   <v-col
                     cols="12"
-                    md="4"
+                    md="6"
                   >
                     <v-text-field
-                      v-model="storeData.nome_recebedor_pix"
-                      label="Nome do recebedor Pix"
+                      v-model="storeData.razao_social_recebedor"
+                      label="Razão Social do recebedor"
                       variant="outlined"
                       density="comfortable"
                     />
@@ -195,76 +195,13 @@
 
                   <v-col
                     cols="12"
-                    md="2"
+                    md="6"
                   >
                     <v-text-field
                       v-model="storeData.cidade_recebedor_pix"
                       label="Cidade Pix"
                       variant="outlined"
                       density="comfortable"
-                    />
-                  </v-col>
-
-
-                  <v-col cols="12">
-                    <v-alert
-                      type="info"
-                      variant="tonal"
-                      class="mb-2"
-                    >
-                      Relações da loja: informe IDs separados por vírgula quando quiser vincular planos, assinantes, produtos ou cestas já existentes na API. Produtos e cestas criados pela interface já são vinculados automaticamente à loja selecionada.
-                    </v-alert>
-                  </v-col>
-
-                  <v-col
-                    cols="12"
-                    md="6"
-                  >
-                    <v-text-field
-                      v-model="relationData.planos"
-                      label="IDs de planos vinculados"
-                      variant="outlined"
-                      density="comfortable"
-                      placeholder="Ex.: 1, 2, 3"
-                    />
-                  </v-col>
-
-                  <v-col
-                    cols="12"
-                    md="6"
-                  >
-                    <v-text-field
-                      v-model="relationData.assinantes"
-                      label="IDs de assinantes vinculados"
-                      variant="outlined"
-                      density="comfortable"
-                      placeholder="Ex.: 4, 5"
-                    />
-                  </v-col>
-
-                  <v-col
-                    cols="12"
-                    md="6"
-                  >
-                    <v-text-field
-                      v-model="relationData.produtos"
-                      label="IDs de produtos avulsos vinculados"
-                      variant="outlined"
-                      density="comfortable"
-                      placeholder="Ex.: 10, 11"
-                    />
-                  </v-col>
-
-                  <v-col
-                    cols="12"
-                    md="6"
-                  >
-                    <v-text-field
-                      v-model="relationData.cestas"
-                      label="IDs de cestas vinculadas"
-                      variant="outlined"
-                      density="comfortable"
-                      placeholder="Ex.: 6, 7"
                     />
                   </v-col>
                 </v-row>
@@ -327,11 +264,14 @@
                     cols="12"
                     md="5"
                   >
-                    <v-text-field
+                    <v-select
                       v-model="addressData.bairro"
-                      label="Bairro"
+                      :items="regioesAdministrativas"
+                      label="Região administrativa *"
                       variant="outlined"
                       density="comfortable"
+                      :rules="[v => !!v || 'Selecione uma região administrativa']"
+                      required
                     />
                   </v-col>
 
@@ -415,7 +355,7 @@
                   />
                 </div>
 
-                <v-alert
+                <agro-alert
                   type="info"
                   variant="tonal"
                   class="mt-4"
@@ -425,7 +365,7 @@
                   </v-icon>
                   <strong>Dica:</strong> Use uma imagem que represente bem sua loja. 
                   Recomendamos 800x400 pixels.
-                </v-alert>
+                </agro-alert>
               </v-card-text>
             </v-card>
 
@@ -512,7 +452,7 @@ export default {
       cnpj: '',
       tipos_de_entrega: '',
       chave_pix: '',
-      nome_recebedor_pix: '',
+      razao_social_recebedor: '',
       cidade_recebedor_pix: 'BRASILIA',
     });
 
@@ -527,12 +467,39 @@ export default {
       complemento: '',
     });
 
-    const relationData = ref({
-      planos: '',
-      assinantes: '',
-      produtos: '',
-      cestas: '',
-    });
+    // Valores aceitos pelo campo enum do Strapi: não enviar bairros livres do ViaCEP.
+    const regioesAdministrativas = [
+      { title: 'Aguas Claras', value: 'Aguas_Claras' },
+      { title: 'Brazlandia', value: 'Brazlandia' },
+      { title: 'Candangolandia', value: 'Candangolandia' },
+      { title: 'Ceilandia', value: 'Ceilandia' },
+      { title: 'Cruzeiro', value: 'Cruzeiro' },
+      { title: 'Fercal', value: 'Fercal' },
+      { title: 'Gama', value: 'Gama' },
+      { title: 'Guara', value: 'Guara' },
+      { title: 'Itapoa', value: 'Itapoa' },
+      { title: 'Jardim Botanico', value: 'Jardim_Botanico' },
+      { title: 'Lago Norte', value: 'Lago_Norte' },
+      { title: 'N Bandeirante', value: 'N_Bandeirante' },
+      { title: 'Paranoa', value: 'Paranoa' },
+      { title: 'Park Way', value: 'Park_Way' },
+      { title: 'Planaltina', value: 'Planaltina' },
+      { title: 'Plano Piloto', value: 'Plano_Piloto' },
+      { title: 'Rec das Emas', value: 'Rec_das_Emas' },
+      { title: 'Riacho Fundo l', value: 'Riacho_Fundo_l' },
+      { title: 'Riacho Fundo ll', value: 'Riacho_Fundo_ll' },
+      { title: 'Santa Maria', value: 'Santa_Maria' },
+      { title: 'Samambaia', value: 'Samambaia' },
+      { title: 'Sao Sebastiao', value: 'Sao_Sebastiao' },
+      { title: 'SCIA Estrutural', value: 'SCIA_Estrutural' },
+      { title: 'SIA', value: 'SIA' },
+      { title: 'Sobradinho', value: 'Sobradinho' },
+      { title: 'Sobradinho II', value: 'Sobradinho_II' },
+      { title: 'Taguatinga', value: 'Taguatinga' },
+      { title: 'Varjao', value: 'Varjao' },
+      { title: 'Vicente Pires', value: 'Vicente_Pires' },
+      { title: 'Sud Oct', value: 'Sud_Oct' },
+    ];
 
     // Opções
     const deliveryOptions = [
@@ -574,8 +541,6 @@ export default {
       const baseUrl = (process.env.VUE_APP_STRAPI_API_URL || 'http://localhost:1337/api').replace(/\/api\/?$/, '');
       return `${baseUrl}${url.startsWith('/') ? url : `/${url}`}`;
     };
-    const idsToCsv = (items = []) => Array.isArray(items) ? items.map(item => item.id || item?.data?.id).filter(Boolean).join(', ') : '';
-    const csvToIds = (value = '') => String(value).split(',').map(item => Number(item.trim())).filter(Boolean);
 
     // Carregar dados da loja
     const loadStoreData = (store = null) => {
@@ -591,15 +556,8 @@ export default {
           cnpj: attrs.cnpj || '',
           tipos_de_entrega: attrs.tipos_de_entrega || '',
           chave_pix: attrs.chave_pix || '',
-          nome_recebedor_pix: attrs.nome_recebedor_pix || attrs.nome || '',
+          razao_social_recebedor: attrs.nome_recebedor_pix || '',
           cidade_recebedor_pix: attrs.cidade_recebedor_pix || 'BRASILIA',
-        };
-
-        relationData.value = {
-          planos: idsToCsv(attrs.planos?.data || attrs.planos || []),
-          assinantes: idsToCsv(attrs.assinantes?.data || attrs.assinantes || []),
-          produtos: idsToCsv(attrs.produto_avulsos?.data || attrs.produto_avulsos || []),
-          cestas: idsToCsv(attrs.cestas?.data || attrs.cestas || []),
         };
 
         // Carregar endereço
@@ -634,7 +592,7 @@ export default {
             addressData.value = {
               ...addressData.value,
               rua: data.logradouro || '',
-              bairro: data.bairro || '',
+              bairro: addressData.value.bairro || '', // ViaCEP retorna bairro livre; Strapi exige enum de região administrativa.
               cidade: data.localidade || '',
               estado: data.uf || '',
             };
@@ -659,20 +617,23 @@ export default {
 
     // Salvar loja
     const saveStore = async () => {
-      if (!valid.value) return;
+      const validation = await form.value?.validate();
+      if (validation && !validation.valid) return;
+      if (addressData.value.numero && !/^\d+$/.test(String(addressData.value.numero).trim())) {
+        appStore.showSnackbar('Informe apenas números no campo Número do endereço', 'error');
+        return;
+      }
 
       saving.value = true;
 
       try {
+        const { razao_social_recebedor, ...storeFields } = storeData.value;
         const payload = {
-          ...storeData.value,
+          ...storeFields,
+          nome_recebedor_pix: razao_social_recebedor?.trim(),
           endereco: { ...addressData.value },
           regiao_administrativa: addressData.value.bairro,
           bairro: addressData.value.bairro,
-          planos: csvToIds(relationData.value.planos),
-          assinantes: csvToIds(relationData.value.assinantes),
-          produtos: csvToIds(relationData.value.produtos),
-          cestas: csvToIds(relationData.value.cestas),
           publish: true,
         };
 
@@ -687,7 +648,8 @@ export default {
         loadStoreData(saved);
       } catch (error) {
         console.error('Erro ao salvar loja:', error);
-        appStore.showSnackbar('Erro ao salvar loja', 'error');
+        const details = error?.response?.data?.error?.message || error?.message || 'Erro desconhecido';
+        appStore.showSnackbar(`Erro ao salvar loja: ${details}`, 'error');
       } finally {
         saving.value = false;
       }
@@ -703,11 +665,10 @@ export default {
         cnpj: '',
         tipos_de_entrega: '',
         chave_pix: '',
-        nome_recebedor_pix: '',
+        razao_social_recebedor: '',
         cidade_recebedor_pix: 'BRASILIA',
       };
       addressData.value = { cep: '', rua: '', numero: '', bairro: '', cidade: '', estado: '', complemento: '' };
-      relationData.value = { planos: '', assinantes: '', produtos: '', cestas: '' };
       bannerPreview.value = null;
       bannerFile.value = null;
     };
@@ -758,8 +719,8 @@ export default {
       bannerPreview,
       storeData,
       addressData,
-      relationData,
       deliveryOptions,
+      regioesAdministrativas,
       nameRules,
       descriptionRules,
       phoneRules,

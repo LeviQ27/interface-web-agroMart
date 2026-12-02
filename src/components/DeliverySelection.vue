@@ -65,7 +65,7 @@
       <h3 class="text-subtitle-1 font-weight-bold mb-2">
         Previsão de Entrega
       </h3>
-      <v-alert
+      <agro-alert
         type="info"
         variant="tonal"
         class="mb-0"
@@ -74,7 +74,7 @@
           mdi-calendar-clock
         </v-icon>
         <strong>Previsão:</strong> {{ deliveryPredictionText }}
-      </v-alert>
+      </agro-alert>
     </v-card-text>
 
     <v-card-actions class="pa-6 pt-0">

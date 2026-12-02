@@ -13,14 +13,16 @@
           Criar novo plano
         </v-btn>
       </div>
-      <p>Cadastre planos semanais ou mensais vinculados às cestas da sua loja. O cliente assina pelo aplicativo.</p>
-      <v-alert
+      <p class="mb-6">
+        Cadastre planos semanais ou mensais vinculados às cestas da sua loja. O cliente assina pelo aplicativo.
+      </p>
+      <agro-alert
         v-if="error"
         type="error"
         class="mb-3"
       >
         {{ error }}
-      </v-alert>
+      </agro-alert>
       <v-select
         v-model="lojaId"
         :items="lojas"
@@ -93,30 +95,39 @@
       <h2 class="text-h6">
         Planos cadastrados
       </h2>
-      <v-list>
+      <v-list class="plan-list">
         <v-list-item
           v-for="p in planos"
           :key="p.id"
-          :title="p.nome"
-          :subtitle="`${p.periodicidade} — R$ ${p.valor} / ciclo`"
+          class="plan-entry"
         >
-          <template #append>
-            <v-btn
-              size="small"
-              prepend-icon="mdi-pencil"
-              @click="edit(p)"
-            >
-              Editar
-            </v-btn><v-btn
-              class="ml-2"
-              size="small"
-              color="error"
-              prepend-icon="mdi-delete"
-              @click="askDelete(p)"
-            >
-              Excluir
-            </v-btn>
-          </template>
+          <div class="plan-entry-content">
+            <div class="plan-entry-info">
+              <div class="font-weight-medium plan-entry-name">
+                {{ p.nome }}
+              </div>
+              <div class="text-body-2 text-medium-emphasis plan-entry-detail">
+                {{ p.periodicidade }} — R$ {{ p.valor }} / ciclo
+              </div>
+            </div>
+            <div class="plan-entry-actions">
+              <v-btn
+                size="small"
+                prepend-icon="mdi-pencil"
+                @click="edit(p)"
+              >
+                Editar
+              </v-btn>
+              <v-btn
+                size="small"
+                color="error"
+                prepend-icon="mdi-delete"
+                @click="askDelete(p)"
+              >
+                Excluir
+              </v-btn>
+            </div>
+          </div>
         </v-list-item>
       </v-list>
       <h2 class="text-h6 mt-4">
@@ -125,19 +136,54 @@
       <v-table>
         <thead><tr><th>Cliente</th><th>Plano</th><th>Frequência</th><th>Próxima cobrança</th><th>Status</th><th>Renovação</th></tr></thead><tbody>
           <tr
-            v-for="a in assinaturas"
+            v-for="a in activeSubscriptions"
             :key="a.id"
           >
             <td>{{ a.cliente?.username || a.cliente?.email || a.cliente?.id }}</td><td>{{ a.plano?.nome }}</td><td>{{ a.periodicidade }}</td><td>{{ formatDate(a.proxima_cobranca) }}</td><td>{{ a.status }}</td><td>Automática</td>
           </tr>
         </tbody>
       </v-table>
-      <v-alert
+      <v-btn
+        class="mt-3"
+        variant="outlined"
+        prepend-icon="mdi-history"
+        @click="historyDialog = true"
+      >
+        Histórico de assinaturas
+      </v-btn>
+      <v-dialog
+        v-model="historyDialog"
+        max-width="900"
+        scrollable
+      >
+        <v-card>
+          <v-card-title>Histórico de assinaturas</v-card-title><v-card-text>
+            <v-table>
+              <thead><tr><th>Cliente</th><th>Plano</th><th>Status</th><th>Motivo</th><th>Atualização</th></tr></thead><tbody>
+                <tr
+                  v-for="a in cancelledSubscriptions"
+                  :key="a.id"
+                >
+                  <td>{{ a.cliente?.username || a.cliente?.email || a.cliente?.id }}</td><td>{{ a.plano?.nome }}</td><td>{{ a.status }}</td><td>{{ a.motivo_cancelamento || 'Motivo não registrado' }}</td><td>{{ formatDate(a.cancelada_em || a.updatedAt) }}</td>
+                </tr>
+              </tbody>
+            </v-table>
+            <p v-if="!cancelledSubscriptions.length">
+              Nenhuma assinatura cancelada.
+            </p>
+          </v-card-text><v-card-actions>
+            <v-spacer /><v-btn @click="historyDialog = false">
+              Fechar
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
+      <agro-alert
         type="info"
         class="mt-4"
       >
         Renovações são verificadas automaticamente a cada 15 minutos pela API enquanto o servidor estiver ativo. A assinatura é cancelada se a cobrança permanecer sem aprovação por 3 dias. A confirmação bancária Pix ainda é manual.
-      </v-alert>
+      </agro-alert>
       <v-dialog
         v-model="editDialog"
         max-width="650"
@@ -216,9 +262,10 @@
   </DefaultLayout>
 </template>
 <script>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import DefaultLayout from '../layouts/DefaultLayout.vue';
 import { apiService } from '../services/api';
+import { watchAgromart } from '../services/liveChanges';
 
 const unwrap = response => response.data?.data || response.data || [];
 const normalize = list => (Array.isArray(list) ? list : []).map(x => ({
@@ -235,6 +282,9 @@ export default {
     const produtos = ref([]);
     const planos = ref([]);
     const assinaturas = ref([]);
+    const historyDialog = ref(false);
+    const activeSubscriptions = computed(() => assinaturas.value.filter(a => a.status === 'ATIVA'));
+    const cancelledSubscriptions = computed(() => assinaturas.value.filter(a => a.status === 'CANCELADA'));
     const error = ref('');
     const saving = ref(false);
     const editing = ref(null);
@@ -361,8 +411,9 @@ export default {
       }
     };
 
-    let refreshTimer;
-    onUnmounted(() => { if (refreshTimer) clearInterval(refreshTimer); });
+
+    let stopLive;
+    onUnmounted(() => stopLive?.());
     onMounted(async () => {
       try {
         const r = await apiService.getMyStores();
@@ -370,18 +421,32 @@ export default {
         if (lojas.value.length) {
           lojaId.value = lojas.value[0].id;
           await load();
-          refreshTimer = setInterval(() => { if (!createDialog.value && !editDialog.value) load(); }, 20000);
         }
       } catch (e) {
         error.value = e.message;
       }
+      stopLive = watchAgromart(event => {
+        if (['api::cesta.cesta','api::produto-avulso.produto-avulso','api::plano.plano','api::assinatura.assinatura'].includes(event.model)) load();
+      });
     });
 
     return {
-      lojas, lojaId, cestas, planos, assinaturas, error, saving,
+      lojas, lojaId, cestas, planos, assinaturas, activeSubscriptions, cancelledSubscriptions, historyDialog, error, saving,
       editing, createDialog, form, produtos, calculate, money, load, save, edit, reset, renew, editDialog, editForm, saveEdit, deleteDialog, planToDelete, askDelete, deletePlan,
       formatDate: d => (d ? new Date(d).toLocaleDateString('pt-BR') : '—'),
     };
   },
 };
 </script>
+
+<style scoped>
+.plan-entry-content { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-width: 0; padding: 8px 0; }
+.plan-entry-info { min-width: 0; flex: 1 1 auto; overflow-wrap: anywhere; }
+.plan-entry-name, .plan-entry-detail { white-space: normal; overflow-wrap: anywhere; }
+.plan-entry-actions { display: flex; gap: 8px; flex-shrink: 0; }
+@media (max-width: 600px) {
+  .plan-entry-content { flex-direction: column; align-items: stretch; gap: 10px; }
+  .plan-entry-actions { width: 100%; flex-wrap: wrap; }
+  .plan-entry-actions .v-btn { flex: 1 1 120px; }
+}
+</style>

@@ -180,7 +180,7 @@
 
           <!-- Dicas para o agricultor -->
           <v-col cols="12">
-            <v-alert
+            <agro-alert
               type="info"
               variant="tonal"
               class="mb-0"
@@ -190,7 +190,7 @@
               </v-icon>
               <strong>Dica:</strong> Descreva bem o que está incluído na cesta. 
               Exemplo: "2kg de tomates, 1kg de alface, 500g de cenoura, 1 maço de coentro"
-            </v-alert>
+            </agro-alert>
           </v-col>
         </v-row>
       </v-form>
@@ -222,6 +222,7 @@
 
 <script>
 import { ref, computed, watch, onMounted } from 'vue';
+import { resolveMediaUrl } from '@/utils/media';
 import { apiService } from '../services/api';
 import { useProductStore } from '../store/products';
 
@@ -290,14 +291,9 @@ export default {
         };
 
         // Carregar imagens existentes
-        if (attrs.imagem?.data && attrs.imagem.data.length > 0) {
-          const baseUrl = process.env.VUE_APP_STRAPI_URL || 'http://localhost:1337';
-          imagePreviews.value = attrs.imagem.data.map(image => 
-            image.attributes.url.startsWith('http') 
-              ? image.attributes.url 
-              : `${baseUrl}${image.attributes.url}`,
-          );
-        }
+        const media = attrs.imagem?.data || attrs.imagem;
+        const images = Array.isArray(media) ? media : (media ? [media] : []);
+        imagePreviews.value = images.map(resolveMediaUrl).filter(Boolean);
       } else {
         // Resetar formulário para nova cesta
         formData.value = {

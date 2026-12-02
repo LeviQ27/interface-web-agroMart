@@ -6,7 +6,7 @@ import axios from 'axios';
 // localhost/127.0.0.1 quando a página é servida em outro host.
 const configuredApiUrl = process.env.VUE_APP_STRAPI_API_URL || 'http://localhost:1337/api';
 const browserHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
-const API_BASE_URL = browserHost && !['localhost', '127.0.0.1'].includes(browserHost)
+export const API_BASE_URL = browserHost && !['localhost', '127.0.0.1'].includes(browserHost)
   ? configuredApiUrl.replace(/(localhost|127\.0\.0\.1)(?=:\d+)/, browserHost)
   : configuredApiUrl;
 const STRAPI_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');

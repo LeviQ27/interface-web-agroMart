@@ -113,6 +113,7 @@
 
 <script>
 import { computed } from 'vue';
+import { resolveMediaUrl } from '@/utils/media';
 
 import logo from '@/assets/logo.png'; // teste para inserir imagem de placeholder
 
@@ -127,17 +128,7 @@ export default {
   },
   emits: ['click', 'edit'],
   setup(props) {
-    const productImage = computed(() => {
-      const media = props.product?.imagem || props.product?.attributes?.imagem;
-      const image = media?.data?.attributes || media?.attributes || media;
-      const url = image?.url || image?.formats?.medium?.url || image?.formats?.small?.url || image?.formats?.thumbnail?.url;
-      if (url) {
-        if (/^https?:\/\//i.test(url)) return url;
-        const baseUrl = (process.env.VUE_APP_STRAPI_API_URL || 'http://localhost:1337/api').replace(/\/api\/?$/, '');
-        return `${baseUrl}${url.startsWith('/') ? url : `/${url}`}`;
-      }
-      return logo;
-    });
+    const productImage = computed(() => resolveMediaUrl(props.product?.imagem || props.product?.attributes?.imagem) || logo);
 
     const truncatedDescription = computed(() => {
       const desc = props.product.descricao;

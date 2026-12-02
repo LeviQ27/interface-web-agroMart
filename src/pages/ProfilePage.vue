@@ -403,6 +403,18 @@
             
             <v-card-text class="pa-4">
               <v-btn
+                color="primary"
+                variant="outlined"
+                block
+                size="large"
+                class="mb-3"
+                prepend-icon="mdi-bell-ring"
+                @click="restoreNotices"
+              >
+                Reativar todos os avisos e alertas
+              </v-btn>
+
+              <v-btn
                 color="error"
                 variant="outlined"
                 block
@@ -491,6 +503,12 @@ export default {
       cpf: '123.456.789-00',
       bio: '',
     });
+
+    const restoreNotices = () => {
+      Object.keys(localStorage).filter(key => key.startsWith('agromart:notice:')).forEach(key => localStorage.removeItem(key));
+      window.dispatchEvent(new Event('agromart:restore-notices'));
+      appStore.showSnackbar('Avisos e alertas reativados.', 'success');
+    };
 
     // Configurações
     const settings = ref({
@@ -653,6 +671,7 @@ export default {
     });
 
     return {
+      restoreNotices,
       form,
       passwordForm,
       valid,

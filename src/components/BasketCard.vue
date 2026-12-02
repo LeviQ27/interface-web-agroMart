@@ -127,6 +127,7 @@
 
 <script>
 import { computed } from 'vue';
+import { resolveMediaUrl } from '@/utils/media';
 
 export default {
   name: 'BasketCard',
@@ -138,20 +139,7 @@ export default {
   },
   emits: ['click', 'edit', 'delete'],
   setup(props) {
-    const basketImage = computed(() => {
-      const media = props.basket?.imagem || props.basket?.attributes?.imagem;
-      const raw = media?.data || media;
-      const first = Array.isArray(raw) ? raw[0] : raw;
-      const image = first?.attributes || first;
-      const url = image?.url || image?.formats?.medium?.url || image?.formats?.small?.url || image?.formats?.thumbnail?.url;
-      if (url) {
-        if (/^https?:\/\//i.test(url)) return url;
-        const baseUrl = (process.env.VUE_APP_STRAPI_API_URL || 'http://localhost:1337/api').replace(/\/api\/?$/, '');
-        return `${baseUrl}${url.startsWith('/') ? url : `/${url}`}`;
-      }
-      // Media records may reference removed local files; fallback is shown on load failure.
-      return '/placeholder-basket.jpg';
-    });
+    const basketImage = computed(() => resolveMediaUrl(props.basket?.imagem || props.basket?.attributes?.imagem) || '/placeholder-basket.jpg');
 
     const truncatedDescription = computed(() => {
       const desc = props.basket.descricao;

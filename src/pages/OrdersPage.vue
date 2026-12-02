@@ -229,19 +229,6 @@
               
               <div class="d-flex gap-2">
                 <v-btn
-                  v-if="order.status === 'AGUARDANDO_PAGAMENTO'"
-                  color="success"
-                  variant="outlined"
-                  size="small"
-                  @click="updateOrderStatus(order.id, 'PAGO')"
-                >
-                  <v-icon class="mr-1">
-                    mdi-check
-                  </v-icon>
-                  Confirmar
-                </v-btn>
-                
-                <v-btn
                   v-if="order.status === 'PAGO'"
                   color="info"
                   variant="outlined"
@@ -295,16 +282,58 @@
           </v-card-text>
         </v-card>
       </div>
+      <v-dialog
+        v-model="showDeleteDialog"
+        max-width="460"
+        persistent
+      >
+        <v-card>
+          <v-card-title class="d-flex align-center ga-2 bg-green text-white">
+            <v-icon color="white">
+              mdi-alert-outline
+            </v-icon>
+            Confirmar exclusão
+          </v-card-title>
+          <v-card-text>
+            <p class="mb-3">
+              Excluir o pedido #{{ pendingDeleteOrderId }}? Essa ação também remove a cobrança Pix vinculada.
+            </p>
+            <v-checkbox
+              v-model="skipDeleteConfirmation"
+              label="Não quero ler essa mensagem novamente."
+              density="comfortable"
+              hide-details
+            />
+          </v-card-text>
+          <v-card-actions class="justify-end">
+            <v-btn
+              variant="text"
+              :disabled="deletingOrder"
+              @click="cancelDeleteOrder"
+            >
+              Cancelar
+            </v-btn>
+            <v-btn
+              color="error"
+              :loading="deletingOrder"
+              @click="confirmDeleteOrder"
+            >
+              OK
+            </v-btn>
+          </v-card-actions>
+        </v-card>
+      </v-dialog>
     </div>
   </DefaultLayout>
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import DefaultLayout from '../layouts/DefaultLayout.vue';
 import EmptyState from '../components/EmptyState.vue';
 import { useAppStore } from '../store/app';
 import { apiService } from '../services/api';
+import { watchAgromart } from '../services/liveChanges';
 
 const getPayloadArray = (payload) => {
   if (Array.isArray(payload)) return payload;
@@ -351,6 +380,15 @@ export default {
     const statusFilter = ref('all');
     const periodFilter = ref('all');
     const orders = ref([]);
+    const showDeleteDialog = ref(false);
+    const pendingDeleteOrderId = ref(null);
+    const skipDeleteConfirmation = ref(false);
+    const deletingOrder = ref(false);
+    const skipDeleteStorageKey = 'agromart.skipOrderDeleteConfirmation.v1';
+    const shouldSkipDeleteConfirmation = () => {
+      try { return window.localStorage.getItem(skipDeleteStorageKey) === 'true'; }
+      catch (_) { return false; }
+    };
 
     const statusOptions = [
       { title: 'Todos', value: 'all' },
@@ -421,19 +459,60 @@ export default {
       appStore.showSnackbar(`${order.codigo}: ${order.items.length} item(ns), total R$ ${formatPrice(order.total)}`, 'info');
     };
 
-    const deleteOrder = async (orderId) => {
-      if (!window.confirm(`Excluir o pedido #${orderId}? Essa ação também remove a cobrança Pix vinculada.`)) return;
+    const executeDeleteOrder = async (orderId) => {
+      if (deletingOrder.value) return;
+      deletingOrder.value = true;
       try {
         await apiService.deleteOrder(orderId);
         await fetchOrders();
         appStore.showSnackbar(`Pedido #${orderId} excluído com sucesso`, 'success');
+        return true;
       } catch (error) {
         appStore.showSnackbar(error.response?.data?.error?.message || 'Erro ao excluir pedido', 'error');
+        return false;
+      } finally {
+        deletingOrder.value = false;
       }
     };
 
-    onMounted(fetchOrders);
-    return { loading, searchQuery, statusFilter, periodFilter, statusOptions, periodOptions, filteredOrders, formatDate, formatPrice, getStatusColor, getStatusText, getDeliveryTypeText, updateOrderStatus, viewOrderDetails, deleteOrder };
+    const deleteOrder = async (orderId) => {
+      if (deletingOrder.value) return;
+      if (shouldSkipDeleteConfirmation()) {
+        await executeDeleteOrder(orderId);
+        return;
+      }
+      pendingDeleteOrderId.value = orderId;
+      skipDeleteConfirmation.value = false;
+      showDeleteDialog.value = true;
+    };
+
+    const cancelDeleteOrder = () => {
+      showDeleteDialog.value = false;
+      pendingDeleteOrderId.value = null;
+      skipDeleteConfirmation.value = false;
+    };
+
+    const confirmDeleteOrder = async () => {
+      const orderId = pendingDeleteOrderId.value;
+      if (orderId == null) return;
+      const succeeded = await executeDeleteOrder(orderId);
+      if (!succeeded) return;
+      if (skipDeleteConfirmation.value) {
+        try { window.localStorage.setItem(skipDeleteStorageKey, 'true'); }
+        catch (_) { /* Armazenamento indisponível: mantém diálogo nas próximas exclusões. */ }
+      }
+      cancelDeleteOrder();
+    };
+
+    let stopEvents;
+    onMounted(() => {
+      fetchOrders();
+      stopEvents = watchAgromart(event => {
+        if (['api::pedido.pedido', 'api::pagamento.pagamento'].includes(event.model)) fetchOrders();
+      });
+    });
+    onUnmounted(() => stopEvents?.());
+    return { loading, searchQuery, statusFilter, periodFilter, statusOptions, periodOptions, filteredOrders, formatDate, formatPrice, getStatusColor, getStatusText, getDeliveryTypeText, updateOrderStatus, viewOrderDetails, deleteOrder, showDeleteDialog, pendingDeleteOrderId, skipDeleteConfirmation, deletingOrder, cancelDeleteOrder, confirmDeleteOrder };
   },
 };
 </script>
