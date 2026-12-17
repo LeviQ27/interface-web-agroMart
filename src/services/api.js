@@ -89,6 +89,10 @@ api.interceptors.response.use(
 
 // Funções para consumir os endpoints da API Strapi
 export const apiService = {
+  // HU02: registros legados vinculados à loja do agricultor autenticado.
+  getFarmerOrders: () => api.get('/agricultor/pedidos-pagamentos'),
+  getFarmerOrder: (id) => api.get(`/agricultor/pedidos-pagamentos/${id}`),
+
   // Produtos Avulsos
   getProducts: (params = {}) => {
     return api.get('/produtos-avulsos', {
